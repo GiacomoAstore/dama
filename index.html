@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0d1019"><title>Dama</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:root{--bg:#0d1019;--tx:#e8ebf5;--pn:#171c2b;--mu:#8a93ab;--ac:#5eead4}
+html,body{height:100%;background:var(--bg);color:var(--tx);font:500 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation;transition:background .25s}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px;visibility:hidden}
+canvas{display:block;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.28);touch-action:none}
+.bar{display:flex;align-items:center;gap:9px;padding:7px 12px;border-radius:13px;background:var(--pn);font-size:14px;transition:box-shadow .2s}
+.bar.on{box-shadow:0 0 0 2px var(--ac)}.bar b{margin-left:auto;font-size:15px}
+.dot{width:15px;height:15px;border-radius:50%;border:2.5px solid}
+#st{font-size:14px;color:var(--mu);min-height:20px;text-align:center}
+.ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:11px;background:color-mix(in srgb,var(--bg) 93%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:5;padding:20px;text-align:center;overflow:auto}
+h1{font-size:44px;letter-spacing:.14em;font-weight:800;margin-top:4px}h2{font-size:26px;font-weight:750}
+p,.hint{color:var(--mu);font-size:14px}.hint b{color:var(--tx)}
+button{font:inherit;font-weight:600;color:var(--tx);background:var(--pn);border:1.5px solid color-mix(in srgb,var(--tx) 13%,transparent);border-radius:15px;padding:13px 18px;width:min(300px,84vw);cursor:pointer;transition:transform .08s,border-color .15s,opacity .15s}
+button:hover{border-color:var(--ac)}button:active{transform:scale(.97)}button:disabled{opacity:.5}
+button.p{background:var(--ac);color:#0b0f14;border-color:transparent;font-weight:750}
+#mb{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;width:auto;padding:8px 14px;z-index:3}
+#rows{display:flex;flex-direction:column;gap:9px;align-items:center;min-height:90px;justify-content:center}
+input{font:inherit;font-size:34px;font-weight:750;letter-spacing:.35em;text-align:center;text-transform:uppercase;width:min(300px,84vw);padding:12px;border-radius:15px;border:1.5px solid color-mix(in srgb,var(--tx) 20%,transparent);background:var(--pn);color:var(--tx);outline:none}input:focus{border-color:var(--ac)}
+input[type=range]{width:min(260px,70vw);font-size:16px;padding:0;accent-color:var(--ac);letter-spacing:0;border:0;background:none}
+.row{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:14px}
+.code{font-size:56px;font-weight:800;letter-spacing:.22em;margin-right:-.22em}
+#pm[data-g="0"] .ig{display:none}
+</style></head><body>
+<div id="app">
+<div class="bar" id="top"><i class="dot" id="d1"></i><span id="n1"></span><b id="c1"></b></div>
+<canvas id="cv"></canvas>
+<div class="bar" id="bot"><i class="dot" id="d2"></i><span id="n2"></span><b id="c2"></b></div>
+<div id="st"></div>
+<button id="mb">☰</button>
+</div>
+<div class="ov" id="mn">
+<svg viewBox="0 0 64 64" width="92" height="92"><rect width="64" height="64" rx="15" fill="var(--pn)"/><g fill="var(--ac)" opacity=".28"><rect x="8" y="8" width="24" height="24" rx="5"/><rect x="32" y="32" width="24" height="24" rx="5"/></g><circle cx="20" cy="44" r="9" fill="var(--tx)"/><circle cx="44" cy="20" r="9" fill="var(--ac)"/></svg>
+<h1>DAMA</h1><p id="mm">Dama italiana · regole tradizionali</p>
+<button class="p" id="bo">Gioca online</button><button id="ba">Contro il computer</button><button id="bs">⚙ Audio e tema</button>
+</div>
+<div class="ov" id="on"><h2>Gioca online</h2>
+<button class="p" id="bc">Crea partita pubblica</button><button id="bp">Crea partita privata</button><button data-go="lb">Partite pubbliche</button><button data-go="cd">Entra con codice</button><button data-go="mn">← Indietro</button></div>
+<div class="ov" id="ai"><h2>Contro il computer</h2><p>Scegli la difficolta</p>
+<button id="l0">Facile</button><button id="l1">Medio</button><button id="l2">Difficile</button><button data-go="mn">← Indietro</button></div>
+<div class="ov" id="lb"><h2>Partite pubbliche</h2><p id="ls"></p><div id="rows"></div><button id="lr">↻ Aggiorna</button><button data-go="on">← Indietro</button></div>
+<div class="ov" id="cd"><h2>Entra con codice</h2><input id="ci" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><p id="ce"></p><button class="p" id="cg">Entra</button><button data-go="on">← Indietro</button></div>
+<div class="ov" id="wt"><p>Codice partita</p><div id="wl"><div class="code" id="wc"></div><button id="wk">🔗 Copia link</button></div><p id="wi"></p><p>In attesa di un avversario…</p><button id="wx">Annulla</button></div>
+<div class="ov" id="pm" data-g="0"><h2>Impostazioni</h2>
+<div class="row">🎵<input type="range" id="pmu" min="0" max="100"></div><div class="row">🔔<input type="range" id="psf" min="0" max="100"></div>
+<button id="pmt"></button><button id="pth"></button><button class="ig" id="pdr">🤝 Proponi patta</button><button class="ig" id="pex">⏏ Esci al menu</button><button class="p" id="pcl">Chiudi</button></div>
+<div class="ov" id="dq"><h2>Patta?</h2><p>L'avversario propone la patta</p><button class="p" id="dy">Accetta</button><button id="dn">Rifiuta</button></div>
+<div class="ov" id="en"><h2 id="et"></h2><p id="es"></p><button class="p" id="er">Rivincita</button><button id="em">Menu</button></div>
+<script>// Trystero Hybrid Transport (WebRTC P2P + Multi-Broker MQTT/WSS Relay + Port-443 Nostr Fallback)
+// Consente di trovarsi e giocare anche tra smartphone su reti mobili 4G/5G diverse (dietro CGNAT / NAT simmetrico).
+(() => {
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const ABC = '0123456789AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz';
+  const rnd = n => Array.from({ length: n }, () => ABC[(Math.random() * 62) | 0]).join('');
+  const selfId = rnd(20);
+  let pktSeq = 0, subId = 1;
+
+  const DEFAULT_MQTT = [
+    'wss://broker.hivemq.com:8884/mqtt',
+    'wss://mqtt-dashboard.com:8884/mqtt',
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://broker-cn.emqx.io:8084/mqtt'
+  ];
+  const NOSTR_443 = ['wss://relay.primal.net', 'wss://nos.lol'];
+  const STUN = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' }
+  ];
+
+  // --- Codifica pacchetti MQTT v3.1.1 su WebSocket ---
+  const encLen = n => { const a = []; do { let b = n & 127; n >>>= 7; if (n) b |= 128; a.push(b); } while (n); return a; };
+  const mqttConn = id => {
+    const b = enc.encode(id), p = [0, 4, 77, 81, 84, 84, 4, 2, 0, 30, b.length >> 8, b.length & 255, ...b];
+    return new Uint8Array([0x10, ...encLen(p.length), ...p]);
+  };
+  const mqttSub = t => {
+    const b = enc.encode(t), id = (subId = (subId % 65535) + 1), p = [id >> 8, id & 255, b.length >> 8, b.length & 255, ...b, 0];
+    return new Uint8Array([0x82, ...encLen(p.length), ...p]);
+  };
+  const mqttUnsub = t => {
+    const b = enc.encode(t), id = (subId = (subId % 65535) + 1), p = [id >> 8, id & 255, b.length >> 8, b.length & 255, ...b];
+    return new Uint8Array([0xa2, ...encLen(p.length), ...p]);
+  };
+  const mqttPub = (t, s) => {
+    const tb = enc.encode(t), pb = enc.encode(s), rem = 2 + tb.length + pb.length;
+    const h = [0x30, ...encLen(rem), tb.length >> 8, tb.length & 255];
+    const o = new Uint8Array(h.length + tb.length + pb.length);
+    o.set(h, 0); o.set(tb, h.length); o.set(pb, h.length + tb.length);
+    return o;
+  };
+
+  // --- Pool globale di broker MQTT + fallback Nostr su porta 443 ---
+  const brokers = [];
+  const topicHandlers = new Map(); // topic -> Set of handler(msg, broker)
+  let nostrStarted = false, nostrSigner = null;
+  const nostrRelays = [];
+
+  const ensureBrokers = customUrls => {
+    if (brokers.length) return;
+    const urls = Array.isArray(customUrls) && customUrls.length
+      ? customUrls.filter(u => /^wss?:\/\//i.test(u)).concat(DEFAULT_MQTT)
+      : DEFAULT_MQTT;
+    [...new Set(urls)].forEach(url => {
+      if (!url.includes('mqtt')) return;
+      const br = { url, ws: null, ready: false, rx: new Uint8Array(0), pingT: null, reconT: null, send: null };
+      const connect = () => {
+        clearTimeout(br.reconT);
+        try {
+          const ws = new WebSocket(url, 'mqtt');
+          ws.binaryType = 'arraybuffer';
+          br.ws = ws; br.ready = false; br.rx = new Uint8Array(0);
+          br.send = (top, rawMqtt) => { if (br.ready && ws.readyState === 1) try { ws.send(rawMqtt); } catch (e) {} };
+          ws.onopen = () => { try { ws.send(mqttConn('sm_' + selfId.slice(0, 10) + '_' + rnd(4))); } catch (e) {} };
+          ws.onmessage = ev => {
+            const chunk = new Uint8Array(ev.data);
+            const buf = new Uint8Array(br.rx.length + chunk.length);
+            buf.set(br.rx, 0); buf.set(chunk, br.rx.length);
+            let i = 0;
+            while (i < buf.length) {
+              const type = buf[i] >> 4;
+              let mul = 1, len = 0, idx = i + 1, ok = false;
+              while (idx < buf.length) {
+                const b = buf[idx++];
+                len += (b & 127) * mul; mul *= 128;
+                if (!(b & 128)) { ok = true; break; }
+              }
+              if (!ok || idx + len > buf.length) break;
+              if (type === 2) {
+                br.ready = true;
+                topicHandlers.forEach((_, top) => { try { ws.send(mqttSub(top)); } catch (e) {} });
+              } else if (type === 9) {
+                topicHandlers.forEach(set => set.forEach(fn => fn.onSubAck && fn.onSubAck(br)));
+              } else if (type === 3) {
+                const tlen = (buf[idx] << 8) | buf[idx + 1];
+                const top = dec.decode(buf.subarray(idx + 2, idx + 2 + tlen));
+                const pay = dec.decode(buf.subarray(idx + 2 + tlen, idx + len));
+                const set = topicHandlers.get(top);
+                if (set) {
+                  try { const m = JSON.parse(pay); set.forEach(fn => fn(m, br)); } catch (e) {}
+                }
+              }
+              i = idx + len;
+            }
+            br.rx = buf.subarray(i);
+          };
+          ws.onclose = () => {
+            br.ready = false; clearInterval(br.pingT);
+            if (topicHandlers.size > 0) br.reconT = setTimeout(connect, 2000);
+          };
+          ws.onerror = () => {};
+          br.pingT = setInterval(() => { if (br.ready && ws.readyState === 1) try { ws.send(new Uint8Array([0xc0, 0])); } catch (e) {} }, 20000);
+        } catch (e) {}
+      };
+      connect();
+      brokers.push(br);
+    });
+
+    // Se dopo 1.8s nessun broker MQTT ha risposto (es. firewall che blocca porte 8084/8884), attiva Nostr su porta 443
+    setTimeout(() => {
+      if (!brokers.some(b => b.ready) && topicHandlers.size > 0) startNostrFallback();
+    }, 1800);
+  };
+
+  // --- Fallback Nostr su porta standard HTTPS 443 (BIP-340 Schnorr in BigInt nativo) ---
+  const initNostrSigner = async () => {
+    if (nostrSigner) return nostrSigner;
+    const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
+    const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+    const GX = 0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798n;
+    const GY = 0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8n;
+    const mod = (a, m = P) => ((a % m) + m) % m;
+    const pow = (b, e, m = P) => { let r = 1n; b = mod(b, m); while (e > 0n) { if (e & 1n) r = mod(r * b, m); b = mod(b * b, m); e >>= 1n; } return r; };
+    const inv = (a, m = P) => pow(a, m - 2n, m);
+    const add = (p1, p2) => {
+      if (!p1) return p2; if (!p2) return p1;
+      const [x1, y1] = p1, [x2, y2] = p2;
+      if (x1 === x2 && y1 !== y2) return null;
+      const s = x1 === x2 ? mod(3n * x1 * x1 * inv(2n * y1)) : mod((y2 - y1) * inv(x2 - x1));
+      const x3 = mod(s * s - x1 - x2);
+      return [x3, mod(s * (x1 - x3) - y1)];
+    };
+    const mul = (k, p = [GX, GY]) => { let r = null, q = p; while (k > 0n) { if (k & 1n) r = add(r, q); q = add(q, q); k >>= 1n; } return r; };
+    const hex = (n, l = 64) => n.toString(16).padStart(l, '0');
+    const sha = async (...parts) => {
+      let len = parts.reduce((a, b) => a + b.length, 0), u = new Uint8Array(len), o = 0;
+      for (const p of parts) { u.set(p, o); o += p.length; }
+      return new Uint8Array(await crypto.subtle.digest('SHA-256', u));
+    };
+    const b2n = b => BigInt('0x' + Array.from(b, x => x.toString(16).padStart(2, '0')).join(''));
+    const n2b = n => new Uint8Array(hex(n).match(/../g).map(h => parseInt(h, 16)));
+    const tagH = async (tag, ...msgs) => { const th = await sha(enc.encode(tag)); return sha(th, th, ...msgs); };
+    const sk0 = b2n(crypto.getRandomValues(new Uint8Array(32))) % (N - 1n) + 1n;
+    const [px, py] = mul(sk0);
+    const d = (py & 1n) ? N - sk0 : sk0;
+    const pub = hex(px);
+    nostrSigner = async (top, contentStr) => {
+      const created_at = Math.floor(Date.now() / 1000), kind = 1, tags = [['t', top]];
+      const ser = JSON.stringify([0, pub, created_at, kind, tags, contentStr]);
+      const idBytes = await sha(enc.encode(ser)), id = hex(b2n(idBytes));
+      const k0 = b2n(await tagH('BIP0340/nonce', n2b(d), n2b(px), idBytes)) % N;
+      const [rx, ry] = mul(k0), k = (ry & 1n) ? N - k0 : k0;
+      const e = b2n(await tagH('BIP0340/challenge', n2b(rx), n2b(px), idBytes)) % N;
+      const s = mod(k + e * d, N);
+      return JSON.stringify(['EVENT', { id, pubkey: pub, created_at, kind, tags, content: contentStr, sig: hex(rx) + hex(s) }]);
+    };
+    return nostrSigner;
+  };
+
+  const startNostrFallback = async () => {
+    if (nostrStarted) return;
+    nostrStarted = true;
+    try { await initNostrSigner(); } catch (e) { return; }
+    NOSTR_443.forEach(url => {
+      try {
+        const ws = new WebSocket(url);
+        const nr = { url, ws, ready: false };
+        ws.onopen = () => {
+          nr.ready = true;
+          topicHandlers.forEach((set, top) => {
+            try { ws.send(JSON.stringify(['REQ', top, { kinds: [1], '#t': [top], since: Math.floor(Date.now() / 1000) - 60 }])); } catch (e) {}
+            set.forEach(fn => fn.onSubAck && fn.onSubAck(nr));
+          });
+        };
+        ws.onmessage = ev => {
+          try {
+            const a = JSON.parse(ev.data);
+            if (a[0] === 'EVENT' && a[2] && a[2].content) {
+              const top = a[1];
+              const set = topicHandlers.get(top);
+              if (set) { const m = JSON.parse(a[2].content); set.forEach(fn => fn(m, nr)); }
+            }
+          } catch (e) {}
+        };
+        ws.onclose = () => { nr.ready = false; };
+        nostrRelays.push(nr);
+      } catch (e) {}
+    });
+  };
+
+  const pubTopic = (top, obj, targetBroker) => {
+    const json = JSON.stringify(obj);
+    const raw = mqttPub(top, json);
+    if (targetBroker && targetBroker.ready && targetBroker.ws && targetBroker.ws.readyState === 1 && targetBroker.send) {
+      targetBroker.send(top, raw);
+      return;
+    }
+    let sentMqtt = false;
+    brokers.forEach(br => {
+      if (br.ready && br.ws && br.ws.readyState === 1) { br.send(top, raw); sentMqtt = true; }
+    });
+    if (!sentMqtt && nostrStarted && nostrSigner) {
+      nostrSigner(top, json).then(evStr => {
+        nostrRelays.forEach(nr => { if (nr.ready && nr.ws.readyState === 1) try { nr.ws.send(evStr); } catch (e) {} });
+      }).catch(() => {});
+    }
+  };
+
+  const fakeRelayStats = () => new Map([
+    ['cp', { type: 'candidate-pair', nominated: true, state: 'succeeded', localCandidateId: 'l', remoteCandidateId: 'r' }],
+    ['l', { candidateType: 'relay' }],
+    ['r', { candidateType: 'relay' }]
+  ]);
+
+  const joinRoom = (cfg, rid) => {
+    if (!cfg || !rid) throw new Error('Trystero: config and roomId required');
+    const appId = cfg.appId || 'trystero';
+    const customUrls = cfg.relayConfig && cfg.relayConfig.urls;
+    ensureBrokers(customUrls);
+
+    const topic = 'sm9/' + appId + '/' + rid;
+    const iceServers = STUN.concat(cfg.turnConfig || []).concat((cfg.rtcConfig && cfg.rtcConfig.iceServers) || []);
+    const peers = {}; // pid -> { lastSeen, broker, brokerTs, pc, dc, qCand, connObj, fastCnt }
+    const seen = {};  // pid -> Set of pktSeq
+    const isDup = (pid, id) => {
+      if (!id) return false;
+      let sset = seen[pid];
+      if (!sset) sset = seen[pid] = new Set();
+      if (sset.has(id)) return true;
+      sset.add(id);
+      if (sset.size > 256) sset.delete(sset.values().next().value);
+      return false;
+    };
+    const actions = {};
+    const pings = {};
+    let joinCb = null, leaveCb = null, left = false, subAcked = brokers.some(b => b.ready);
+    const earlyQueue = [];
+
+    const sendPkt = (pkt, to, fast) => {
+      if (left) return;
+      const msg = Object.assign({ i: ++pktSeq }, pkt, { s: selfId });
+      if (to) msg.d = to;
+      if (!subAcked && !brokers.some(b => b.ready)) {
+        if (earlyQueue.length < 16) earlyQueue.push(msg);
+        return;
+      }
+      if (fast && to) {
+        const p = peers[to];
+        if (p && p.broker && p.broker.ready && Date.now() - p.brokerTs < 4000 && (++p.fastCnt % 15 !== 0)) {
+          pubTopic(topic, msg, p.broker);
+          return;
+        }
+      } else if (fast && !to) {
+        const activeBrokers = new Set();
+        let allFresh = true;
+        const pList = Object.values(peers);
+        pList.forEach(p => {
+          if (p.broker && p.broker.ready && Date.now() - p.brokerTs < 4000) activeBrokers.add(p.broker);
+          else allFresh = false;
+        });
+        if (pList.length > 0 && allFresh && activeBrokers.size > 0 && (pktSeq % 15 !== 0)) {
+          activeBrokers.forEach(br => pubTopic(topic, msg, br));
+          return;
+        }
+      }
+      pubTopic(topic, msg);
+    };
+
+    // --- WebRTC P2P diretto (in parallelo al relay MQTT) ---
+    const setupRtc = (pid, initiator) => {
+      if (left || rid === 'lobby' || typeof RTCPeerConnection === 'undefined') return null;
+      const p = peers[pid];
+      if (!p || p.pc) return p ? p.pc : null;
+      try {
+        const pc = new RTCPeerConnection({ iceServers });
+        p.pc = pc; p.qCand = [];
+        const bindDc = dc => {
+          p.dc = dc;
+          dc.onopen = () => {};
+          dc.onmessage = ev => {
+            if (left) return;
+            p.lastSeen = Date.now();
+            try {
+              const m = JSON.parse(ev.data);
+              if (m.i && isDup(pid, m.i)) return;
+              if (m.t === 'p') { try { dc.send(JSON.stringify({ t: 'o', q: m.q })); } catch (e) {} }
+              else if (m.t === 'o' && pings[m.q]) { pings[m.q](Date.now()); delete pings[m.q]; }
+              else if (m.t === 'm' && m.a && actions[m.a] && actions[m.a].cb) {
+                actions[m.a].cb(m.v, { peerId: pid });
+              }
+            } catch (e) {}
+          };
+          dc.onclose = () => { if (p.dc === dc) p.dc = null; };
+          dc.onerror = () => {};
+        };
+        pc.onicecandidate = ev => {
+          if (ev.candidate && !left) {
+            sendPkt({ t: 'w', w: { c: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate } }, pid, false);
+          }
+        };
+        pc.onconnectionstatechange = () => {
+          if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+            p.dc = null;
+          }
+        };
+        if (initiator) {
+          bindDc(pc.createDataChannel('data'));
+          pc.createOffer().then(off => pc.setLocalDescription(off)).then(() => {
+            if (!left && pc.localDescription) sendPkt({ t: 'w', w: { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } } }, pid, false);
+          }).catch(() => {});
+        } else {
+          pc.ondatachannel = ev => bindDc(ev.channel);
+        }
+        return pc;
+      } catch (e) { return null; }
+    };
+
+    const onRtcSignal = async (pid, w) => {
+      if (left || rid === 'lobby' || !w) return;
+      const p = peers[pid]; if (!p) return;
+      try {
+        if (w.sdp) {
+          const isOffer = w.sdp.type === 'offer';
+          if (isOffer && p.pc && p.pc.signalingState !== 'stable') {
+            if (selfId < pid) return; // tie-break glare
+            try { p.pc.close(); } catch (e) {}
+            p.pc = null; p.dc = null;
+          }
+          const pc = p.pc || setupRtc(pid, false);
+          if (!pc) return;
+          await pc.setRemoteDescription(w.sdp);
+          while (p.qCand && p.qCand.length) {
+            try { await pc.addIceCandidate(p.qCand.shift()); } catch (e) {}
+          }
+          if (isOffer) {
+            const ans = await pc.createAnswer();
+            await pc.setLocalDescription(ans);
+            if (!left && pc.localDescription) {
+              sendPkt({ t: 'w', w: { sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } } }, pid, false);
+            }
+          }
+        } else if (w.c) {
+          const pc = p.pc;
+          if (pc && pc.remoteDescription && pc.remoteDescription.type) {
+            try { await pc.addIceCandidate(w.c); } catch (e) {}
+          } else if (p.qCand && p.qCand.length < 64) {
+            p.qCand.push(w.c);
+          }
+        }
+      } catch (e) {}
+    };
+
+    const touchPeer = (pid, br) => {
+      const now = Date.now();
+      let p = peers[pid];
+      if (!p) {
+        p = peers[pid] = {
+          lastSeen: now,
+          broker: br,
+          brokerTs: now,
+          pc: null,
+          dc: null,
+          qCand: [],
+          fastCnt: 0,
+          connObj: {
+            getStats: async () => {
+              if (p.dc && p.dc.readyState === 'open' && p.pc && typeof p.pc.getStats === 'function') {
+                return p.pc.getStats();
+              }
+              return fakeRelayStats();
+            }
+          }
+        };
+        sendPkt({ t: 'h' }, pid, false);
+        if (selfId < pid) setupRtc(pid, true);
+        if (joinCb) try { joinCb(pid); } catch (e) {}
+      } else {
+        p.lastSeen = now;
+        if (br && br.ready) { p.broker = br; p.brokerTs = now; }
+      }
+      return p;
+    };
+
+    const onMsg = (m, br) => {
+      if (left || !m || !m.s || m.s === selfId) return;
+      if (m.d && m.d !== selfId) return;
+      if (m.i && isDup(m.s, m.i)) return;
+
+      if (m.t === 'l') {
+        const p = peers[m.s];
+        if (p) {
+          if (p.pc) try { p.pc.close(); } catch (e) {}
+          delete peers[m.s];
+          if (leaveCb) try { leaveCb(m.s); } catch (e) {}
+        }
+        return;
+      }
+      const wasKnown = !!peers[m.s];
+      const p = touchPeer(m.s, br);
+      if (m.t === 'j' && wasKnown) {
+        sendPkt({ t: 'h' }, m.s, false);
+        if (selfId < m.s && (!p.pc || p.pc.connectionState === 'failed' || p.pc.connectionState === 'closed')) {
+          p.pc = null; p.dc = null; setupRtc(m.s, true);
+        }
+      } else if (m.t === 'w') {
+        onRtcSignal(m.s, m.w);
+      } else if (m.t === 'p') {
+        sendPkt({ t: 'o', q: m.q }, m.s, true);
+      } else if (m.t === 'o' && pings[m.q]) {
+        pings[m.q](Date.now()); delete pings[m.q];
+      } else if (m.t === 'm' && m.a && actions[m.a] && actions[m.a].cb) {
+        try { actions[m.a].cb(m.v, { peerId: m.s }); } catch (e) {}
+      }
+    };
+
+    onMsg.onSubAck = br => {
+      if (left) return;
+      subAcked = true;
+      pubTopic(topic, { t: 'j', s: selfId, i: ++pktSeq }, br);
+      while (earlyQueue.length) {
+        const qm = earlyQueue.shift();
+        pubTopic(topic, qm);
+      }
+    };
+
+    let set = topicHandlers.get(topic);
+    if (!set) {
+      set = new Set();
+      topicHandlers.set(topic, set);
+      brokers.forEach(br => { if (br.ready && br.ws && br.ws.readyState === 1) try { br.ws.send(mqttSub(topic)); } catch (e) {} });
+      if (nostrStarted) {
+        nostrRelays.forEach(nr => {
+          if (nr.ready && nr.ws.readyState === 1) {
+            try { nr.ws.send(JSON.stringify(['REQ', topic, { kinds: [1], '#t': [topic], since: Math.floor(Date.now() / 1000) - 60 }])); } catch (e) {}
+          }
+        });
+      }
+    }
+    set.add(onMsg);
+    sendPkt({ t: 'j' }, undefined, false);
+
+    const hb = setInterval(() => {
+      if (left) return;
+      sendPkt({ t: 'j' }, undefined, false);
+      const now = Date.now();
+      Object.keys(peers).forEach(pid => {
+        const p = peers[pid];
+        const dcOpen = p.dc && p.dc.readyState === 'open';
+        if (!dcOpen && now - p.lastSeen > 10000) {
+          if (p.pc) try { p.pc.close(); } catch (e) {}
+          delete peers[pid];
+          if (leaveCb) try { leaveCb(pid); } catch (e) {}
+        }
+      });
+    }, 2500);
+
+    return {
+      makeAction: ns => {
+        if (actions[ns]) return actions[ns].api;
+        const entry = { cb: null, api: null };
+        const send = async (data, opts) => {
+          if (left) return;
+          const to = opts && typeof opts === 'object' ? opts.target : (typeof opts === 'string' ? opts : undefined);
+          const fast = ns === 'sn' || ns === 'in', id = ++pktSeq;
+          if (to) {
+            const p = peers[to];
+            if (p && p.dc && p.dc.readyState === 'open' && (p.dc.bufferedAmount || 0) < 65536) {
+              try { p.dc.send(JSON.stringify({ t: 'm', a: ns, v: data, i: id })); return; } catch (e) {}
+            }
+            sendPkt({ t: 'm', a: ns, v: data, i: id }, to, fast);
+          } else {
+            const relayTargets = [], pIds = Object.keys(peers);
+            pIds.forEach(pid => {
+              const p = peers[pid];
+              if (p && p.dc && p.dc.readyState === 'open' && (p.dc.bufferedAmount || 0) < 65536) {
+                try { p.dc.send(JSON.stringify({ t: 'm', a: ns, v: data, i: id })); return; } catch (e) {}
+              }
+              relayTargets.push(pid);
+            });
+            if (!pIds.length || relayTargets.length) {
+              sendPkt({ t: 'm', a: ns, v: data, i: id }, relayTargets.length === 1 ? relayTargets[0] : undefined, fast);
+            }
+          }
+        };
+        const api = [send, fn => { entry.cb = fn; }, () => {}];
+        api.send = send;
+        Object.defineProperty(api, 'onMessage', {
+          get: () => entry.cb,
+          set: fn => { entry.cb = fn; }
+        });
+        entry.api = api;
+        actions[ns] = entry;
+        return api;
+      },
+      get onPeerJoin() { return joinCb; },
+      set onPeerJoin(fn) {
+        joinCb = fn;
+        if (fn) Object.keys(peers).forEach(pid => { try { fn(pid); } catch (e) {} });
+      },
+      get onPeerLeave() { return leaveCb; },
+      set onPeerLeave(fn) { leaveCb = fn; },
+      getPeers: () => {
+        const o = {};
+        Object.keys(peers).forEach(k => { o[k] = peers[k].connObj; });
+        return o;
+      },
+      ping: pid => new Promise((res, rej) => {
+        const p = peers[pid];
+        if (!p) return rej(new Error('no peer'));
+        const q = ++pktSeq, t0 = Date.now();
+        const tm = setTimeout(() => { delete pings[q]; rej(new Error('timeout')); }, 3000);
+        pings[q] = t1 => { clearTimeout(tm); res(t1 - t0); };
+        if (p.dc && p.dc.readyState === 'open') {
+          try { p.dc.send(JSON.stringify({ t: 'p', q })); return; } catch (e) {}
+        }
+        sendPkt({ t: 'p', q }, pid, true);
+      }),
+      leave: () => {
+        if (left) return;
+        left = true;
+        clearInterval(hb);
+        sendPkt({ t: 'l' }, undefined, false);
+        Object.values(peers).forEach(p => { if (p.pc) try { p.pc.close(); } catch (e) {} });
+        const s = topicHandlers.get(topic);
+        if (s) {
+          s.delete(onMsg);
+          if (!s.size) {
+            topicHandlers.delete(topic);
+            brokers.forEach(br => { if (br.ready && br.ws && br.ws.readyState === 1) try { br.ws.send(mqttUnsub(topic)); } catch (e) {} });
+            if (nostrStarted) {
+              nostrRelays.forEach(nr => { if (nr.ready && nr.ws.readyState === 1) try { nr.ws.send(JSON.stringify(['CLOSE', topic])); } catch (e) {} });
+            }
+          }
+        }
+      }
+    };
+  };
+
+  if (typeof addEventListener === 'function') {
+    addEventListener('beforeunload', () => {
+      topicHandlers.forEach((_, top) => {
+        pubTopic(top, { t: 'l', s: selfId, i: ++pktSeq });
+      });
+    });
+  }
+
+  globalThis.Trystero = { joinRoom, selfId };
+})();
+</script>
+<script>'use strict';
+// ===== MOTORE: dama italiana (regole fisse) =====
+// pezzi: 1 pedina bianca, 2 dama bianca, -1 pedina nera, -2 dama nera. indice = riga*8+colonna, riga 0 in alto.
+const D4=[[-1,-1],[-1,1],[1,-1],[1,1]];
+const initB=()=>{const b=Array(64).fill(0);for(let r=0;r<8;r++)for(let c=0;c<8;c++)if((r+c)&1){if(r<3)b[r*8+c]=-1;else if(r>4)b[r*8+c]=1}return b};
+// mosse legali del lato s (1 bianco, -1 nero): obbligo di presa, presa massima, dama prima di pedina, piu dame, prima dama incontrata
+const gen=(b,s)=>{const cp=[];
+for(let i=0;i<64;i++){const p=b[i];if(!p||p*s<0)continue;const k=p*s==2,ds=k?D4:s>0?[D4[0],D4[1]]:[D4[2],D4[3]];
+const rec=(pos,path,cs,kc,fk)=>{let ext=0;const r=pos>>3,c=pos&7;
+for(const[dr,dc]of ds){const r2=r+2*dr,c2=c+2*dc;if(r2<0||r2>7||c2<0||c2>7)continue;const m=(r+dr)*8+c+dc,l=r2*8+c2,q=b[m];
+if(!q||q*s>0||cs.includes(m)||(!k&&(q==2||q==-2))||(b[l]&&l!=i))continue;
+ext=1;const ik=q==2||q==-2?1:0,nc=cs.concat(m),np=path.concat(l),nk=kc+ik,nf=ik&&!fk?nc.length:fk;
+if(!k&&r2==(s>0?0:7))cp.push({p:np,c:nc,k:0,kc:nk,fk:nf});else rec(l,np,nc,nk,nf)}
+if(!ext&&cs.length)cp.push({p:path,c:cs,k:+k,kc,fk})};
+rec(i,[i],[],0,0)}
+if(cp.length){const key=m=>m.c.length*1e6+m.k*1e5+m.kc*1e3+(m.fk?20-m.fk:0);let mx=0;for(const m of cp)mx=Math.max(mx,key(m));return cp.filter(m=>key(m)==mx)}
+const mv=[];
+for(let i=0;i<64;i++){const p=b[i];if(!p||p*s<0)continue;const k=p*s==2,ds=k?D4:s>0?[D4[0],D4[1]]:[D4[2],D4[3]];
+for(const[dr,dc]of ds){const r=(i>>3)+dr,c=(i&7)+dc;if(r<0||r>7||c<0||c>7||b[r*8+c])continue;mv.push({p:[i,r*8+c],c:[],k:+k,kc:0,fk:0})}}
+return mv};
+const apply=(b,m)=>{const nb=b.slice(),p=nb[m.p[0]],e=m.p[m.p.length-1];nb[m.p[0]]=0;for(const x of m.c)nb[x]=0;nb[e]=Math.abs(p)==1&&e>>3==(p>0?0:7)?p*2:p;return nb};
+const CH='wWbB',b2s=b=>b.map(p=>p?(p>0?CH[p-1]:CH[1-p]):'.').join(''),s2b=s=>[...s].map(ch=>ch=='.'?0:ch=='w'?1:ch=='W'?2:ch=='b'?-1:-2);
+const newG=id=>{const b=initB(),g={id,b,t:1,n:0,hm:0,r:0,why:'',lm:null,cp:[],rep:{}};g.rep[b2s(b)+'1']=1;return g};
+// esegue una mossa se legale (path = caselle visitate). r: 0 in corso, 1 vince bianco, 2 vince nero, 3 patta
+const commit=(g,path)=>{const ms=gen(g.b,g.t),m=ms.find(x=>x.p.length==path.length&&x.p.every((v,i)=>v==path[i]));if(!m)return null;
+const man=Math.abs(g.b[m.p[0]])==1;g.b=apply(g.b,m);g.hm=m.c.length||man?0:g.hm+1;g.n++;const mover=g.t;g.t=-g.t;g.lm=m.p;g.cp=m.c;
+const k=b2s(g.b)+g.t;g.rep[k]=(g.rep[k]||0)+1;
+if(!gen(g.b,g.t).length){g.r=mover>0?1:2;g.why='blocco'}else if(g.rep[k]>=3){g.r=3;g.why='ripetizione'}else if(g.hm>=80){g.r=3;g.why='quaranta'}
+return m};
+// ===== COMPUTER =====
+const ev=b=>{let v=0;for(let i=0;i<64;i++){const p=b[i];if(!p)continue;const r=i>>3,c=i&7,a=p>0?p:-p,s=p>0?1:-1;let x;if(a==1){const adv=s>0?7-r:r;x=100+adv*4+(adv==0?8:0)}else x=175-(Math.abs(3.5-r)+Math.abs(3.5-c))*3;v+=s*x}return v};
+let nodes=0,dl=0,stop=0;
+const nm=(b,s,d,al,be)=>{const ms=gen(b,s);if(!ms.length)return-9e3-d;if(d<=0&&!ms[0].c.length)return s*ev(b);
+if(!(++nodes&511)&&Date.now()>dl)stop=1;if(stop)return 0;let best=-1e9;
+for(const m of ms){const v=-nm(apply(b,m),-s,d-1,-be,-al);if(stop)return 0;if(v>best){best=v;if(v>al)al=v;if(al>=be)break}}return best};
+const aiPick=(b,s,lv)=>{const ms=gen(b,s);if(ms.length<2)return ms[0]||null;
+if(lv==0){let bm=null,bv=-1e9;for(const m of ms){const v=-nm(apply(b,m),-s,0,-1e9,1e9)+Math.random()*60;if(v>bv){bv=v;bm=m}}return bm}
+const maxD=lv==1?4:12;dl=Date.now()+(lv==1?350:800);stop=0;let best=ms[0],order=ms.slice();
+for(let d=1;d<=maxD;d++){let bm=null,bv=-1e9,al=-1e9;for(const m of order){const v=-nm(apply(b,m),-s,d-1,-1e9,-al);if(stop)break;if(v>bv){bv=v;bm=m}if(v>al)al=v}
+if(stop)break;best=bm;order=[bm].concat(order.filter(x=>x!=bm));if(bv>8e3)break}return best};
+
+// ===== IMPOSTAZIONI / TEMI =====
+const $=i=>document.getElementById(i),VER=1;
+const TH=[
+{n:'Notte',bg:'#0d1019',tx:'#e8ebf5',pn:'#171c2b',mu:'#8a93ab',ac:'#5eead4',l:'#2b3454',d:'#1a2036',w:'#f4efe3',wr:'#b9b19c',b:'#6f4cf5',br:'#a794ff'},
+{n:'Carta',bg:'#f2eee6',tx:'#26241f',pn:'#e6e0d3',mu:'#82796a',ac:'#e4572e',l:'#f6f1e6',d:'#c7b898',w:'#ffffff',wr:'#9d927e',b:'#2c2c34',br:'#6a6a78'},
+{n:'Menta',bg:'#e8f4f0',tx:'#143a33',pn:'#d3ebe3',mu:'#5f8a80',ac:'#ff7a59',l:'#f3fbf8',d:'#8ecdb8',w:'#ffffff',wr:'#7fb5a3',b:'#1c4a41',br:'#4a8a7c'},
+{n:'Tramonto',bg:'#1b0f22',tx:'#fbeedd',pn:'#2a1736',mu:'#a58aa8',ac:'#ffb454',l:'#3c2249',d:'#281536',w:'#ffe4b5',wr:'#c9a574',b:'#ff4f79',br:'#ff93ad'},
+{n:'Contrasto',bg:'#fafafa',tx:'#111111',pn:'#ececec',mu:'#777777',ac:'#ff3b30',l:'#ffffff',d:'#1b1b1b',w:'#ffffff',wr:'#8a8a8a',b:'#ff3b30',br:'#ffb3ad'}];
+let SV={m:.6,s:.8,mu:0,th:0};try{Object.assign(SV,JSON.parse(localStorage.dama1||'{}'))}catch(e){}
+const svs=()=>{try{localStorage.dama1=JSON.stringify(SV)}catch(e){}};
+const setTheme=n=>{SV.th=n%TH.length;const T=TH[SV.th],s=document.documentElement.style;for(const k of['bg','tx','pn','mu','ac'])s.setProperty('--'+k,T[k]);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=T.bg;svs();dirty=1;$('pth').textContent='🎨 Tema: '+T.n};
+// ===== AUDIO =====
+let AC,mg,sg,mus;
+const vol=()=>{if(!AC)return;mg.gain.value=SV.mu?0:1;sg.gain.value=SV.s;mus.gain.value=SV.m*.45};
+const au=()=>{if(AC){if(AC.state=='suspended')AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();mg=AC.createGain();mg.connect(AC.destination);sg=AC.createGain();sg.connect(mg);mus=AC.createGain();mus.connect(mg);vol();music()}catch(e){AC=null}};
+const tone=(f,d,ty,v,to,dl,out)=>{if(!AC)return;const t=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(out||sg);o.start(t);o.stop(t+d+.05)};
+const nz=(d,f,v)=>{if(!AC)return;const n=AC.sampleRate*d|0,bf=AC.createBuffer(1,n,AC.sampleRate),a=bf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=bf;fl.type='bandpass';fl.frequency.value=f;g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(sg);s.start()};
+const sfx=n=>{if(!AC)return;switch(n){
+case'move':tone(240,.09,'triangle',.4,150);nz(.05,1600,.25);break;
+case'cap':tone(190,.16,'square',.16,80);nz(.12,800,.4);break;
+case'sel':tone(700,.05,'sine',.12);break;
+case'no':tone(150,.14,'sawtooth',.12,100);break;
+case'king':[523,659,784,1047].forEach((f,i)=>tone(f,.25,'sine',.2,0,i*.07));break;
+case'win':[523,659,784,1047,1319].forEach((f,i)=>tone(f,.35,'triangle',.22,0,i*.11));break;
+case'lose':[392,330,262,196].forEach((f,i)=>tone(f,.4,'triangle',.2,0,i*.17));break;
+case'draw':[440,523,440].forEach((f,i)=>tone(f,.3,'sine',.18,0,i*.14));break;
+case'ping':tone(880,.1,'sine',.15);tone(1175,.14,'sine',.12,0,.09)}};
+const SC=[220,247,277,330,370,440,494,554,659];let mt=0;
+const music=()=>{if(mt)return;mt=setInterval(()=>{if(!AC||SV.mu||document.hidden)return;if(Math.random()<.75)tone(SC[Math.random()*SC.length|0],3,'sine',.16,0,0,mus);if(Math.random()<.2)tone(SC[Math.random()*4|0]/2,5,'triangle',.1,0,0,mus)},1900)};
+document.addEventListener('pointerdown',au,{passive:true});
+// ===== RETE (stessa tecnologia di Pop Heroes: Trystero ibrido P2P) =====
+const mkT=rid=>{if(typeof Trystero=='undefined')return null;const cfg={appId:'dama-1'};if(window.SG_ICE)cfg.turnConfig=SG_ICE;if(window.SG_RELAYS)cfg.relayConfig={urls:SG_RELAYS};let r;try{r=Trystero.joinRoom(cfg,rid)}catch(e){return null}
+const ac={},a=n=>ac[n]||(ac[n]=r.makeAction(n));['hi','wl','mv','sy','dr','rm','by','gm'].forEach(a);
+return{id:Trystero.selfId,on:(n,f)=>{a(n).onMessage=(d,c)=>f(d,c.peerId)},send:(n,d,to)=>{try{const q=a(n).send(d,to?{target:to}:undefined);q&&q.catch&&q.catch(()=>{})}catch(e){}},onJoin:f=>{r.onPeerJoin=f},onLeave:f=>{r.onPeerLeave=f},peers:()=>Object.keys(r.getPeers()),leave:()=>{if(r.leave)r.leave()}}};
+// ===== STATO =====
+let pubRoom=0,G=null,me=1,mode='',lvl=1,net=null,host=0,code='',peer=null,hostCol=1,gid=0,LM=[],sel=null,pth=[],A=null,dirty=1,busy=0,msgT=0,rmMe=0,rmOp=0,dcT=0,pend=null,opName='Avversario',aiN=0;
+const myNm=()=>'P-'+String(net?net.id:'').replace(/[^A-Za-z0-9]/g,'').slice(0,3).toUpperCase();
+const OVS=['mn','on','ai','lb','cd','wt','pm','en','dq'];
+const ov=id=>{for(const o of OVS)$(o).style.display=o==id?'flex':'none'};
+const say=(t,ms)=>{$('st').textContent=t;clearTimeout(msgT);if(ms)msgT=setTimeout(upd,ms)};
+// ===== PARTITA =====
+const same=(a,b)=>a.length==b.length&&a.every((v,i)=>v==b[i]);
+const mine=()=>G&&G.t==me&&!G.r;
+const refresh=()=>{LM=G&&!G.r?gen(G.b,G.t):[];sel=null;pth=[];dirty=1;upd()};
+const cnt=s=>G?G.b.filter(p=>p*s>0).length:0;
+const upd=()=>{if(!G){return}const T=TH[SV.th];$('n1').textContent=opName;$('n2').textContent='Tu';$('c1').textContent=cnt(-me);$('c2').textContent=cnt(me);
+$('d1').style.background=me>0?T.b:T.w;$('d2').style.background=me>0?T.w:T.b;$('d1').style.borderColor=me>0?T.br:T.wr;$('d2').style.borderColor=me>0?T.wr:T.br;
+$('top').classList.toggle('on',!G.r&&G.t!=me);$('bot').classList.toggle('on',!G.r&&G.t==me);
+let t;if(G.r)t=G.r==3?'Patta':G.r==(me>0?1:2)?'Vittoria!':'Sconfitta';else if(dcT)t='Avversario disconnesso…';else if(G.t==me)t=LM.length&&LM[0].c.length?'Tocca a te · presa obbligatoria':'Tocca a te';else t=mode=='ai'?'Il computer pensa…':'Tocca all\'avversario';$('st').textContent=t};
+const startAnim=(before,m)=>{A={b:before,p:m.p,c:m.c,t0:performance.now(),hop:m.c.length?230:200,fin:0,done:{}};sfx('move')};
+const animLen=()=>A?A.hop*(A.p.length-1):0;
+const after=()=>{refresh();const d=animLen();if(G.r){setTimeout(endShow,d+700)}else if(mode=='ai'&&G.t!=me){const k=++aiN;setTimeout(()=>{if(k==aiN&&mode=='ai'&&G&&!G.r&&G.t!=me)aiMove()},d+350)}};
+const doMove=(path,remote)=>{const before=G.b.slice(),n0=G.n,mv=commit(G,path);if(!mv)return 0;startAnim(before,mv);if(net&&host)bcast();else if(net&&!remote){pend={p:path,n:n0,ts:Date.now()};net.send('mv',pend)}after();return 1};
+const aiMove=()=>{const m=aiPick(G.b,G.t,lvl);if(m)doMove(m.p)};
+const bcast=()=>{if(net&&host&&G)net.send('sy',stOf())};
+const stOf=()=>({id:G.id,b:b2s(G.b),t:G.t,n:G.n,hm:G.hm,r:G.r,why:G.why,lm:G.lm,cp:G.cp,gc:-hostCol,nm:myNm()});
+const fromS=s=>({id:s.id,b:s2b(s.b),t:s.t,n:s.n,hm:s.hm,r:s.r,why:s.why,lm:s.lm,cp:s.cp,rep:{}});
+const play=p=>{if(!doMove(p))return;sel=null;pth=[]};
+const tap=i=>{if(!mine()||A||busy)return;if(i==sel&&pth.length==1){sel=null;pth=[];dirty=1;return}
+if(sel==null||pth.length==1){if(LM.some(m=>m.p[0]==i)){sel=i;pth=[i];sfx('sel');dirty=1;return}
+if(sel==null){if(G.b[i]*me>0){say(LM[0]&&LM[0].c.length?'Devi catturare':'Questo pezzo non puo muoversi',1600);sfx('no')}return}}
+const nx=pth.concat(i);let c=LM.filter(m=>m.p[0]==sel&&same(m.p.slice(0,nx.length),nx));
+if(!c.length){c=LM.filter(m=>m.p[0]==sel&&m.p.length>pth.length&&m.p[m.p.length-1]==i&&same(m.p.slice(0,pth.length),pth));if(c.length==1){play(c[0].p);return}sel=null;pth=[];sfx('no');dirty=1;return}
+pth=nx;if(c.length==1&&c[0].p.length==pth.length)play(c[0].p);else{sfx('sel');dirty=1}};
+// ===== AVVIO PARTITE =====
+const showGame=()=>{ov('');$('app').style.visibility='visible';fit();refresh()};
+const startAI=l=>{leave();mode='ai';lvl=l;me=1;gid++;G=newG(gid);opName='Computer · '+['Facile','Medio','Difficile'][l];A=null;aiN++;rmMe=0;showGame();say('Muovi per primo: sei il Bianco',2500)};
+const leave=()=>{aiN++;clearTimeout(dcT);dcT=0;if(net){try{net.leave()}catch(e){}}net=null;lobClose();host=0;peer=null;pend=null;G=null;A=null;mode='';rmMe=rmOp=0};
+const toMenu=m=>{leave();$('app').style.visibility='hidden';ov('mn');if(m)$('mm').textContent=m;else $('mm').textContent='Dama italiana · regole tradizionali'};
+const rc=()=>[...Array(4)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.random()*23|0]).join('');
+// host
+const hostGame=pub=>{leave();code=rc();net=mkT('g-'+code);if(!net){toMenu('Rete non disponibile');return}host=1;mode='net';peer=null;hostCol=Math.random()<.5?1:-1;
+net.on('hi',(d,pid)=>{if(!d||d.v!==VER){net.send('wl',{bad:1},pid);return}if(peer&&peer!==pid&&G&&(net.peers().includes(peer)||(G.n>0&&!G.r))){net.send('wl',{full:1},pid);return}if(dcT){clearTimeout(dcT);dcT=0}
+if(peer!==pid||!G){peer=pid;hostCol=Math.random()<.5?1:-1;gid++;G=newG(gid)}me=hostCol;opName='Avversario';net.send('wl',{s:stOf()},pid);if($('wt').style.display=='flex'){lobClose();showGame();say('Avversario collegato: sei '+(me>0?'Bianco':'Nero'),2500)}});
+net.on('mv',(d,pid)=>{if(pid!==peer||!d||!G||G.r)return;if(d.n!==G.n||G.t!=-hostCol){bcast();return}doMove(d.p,1)});
+net.on('dr',(d,pid)=>{if(pid===peer)onDr(d&&d.k)});net.on('rm',(d,pid)=>{if(pid===peer){rmOp=1;chkRm()}});net.on('by',(d,pid)=>{if(pid===peer)oppGone('abbandono')});
+net.onLeave(pid=>{if(pid!==peer)return;if(G&&!G.r&&G.n>0)disc();else if(G&&G.r){$('er').textContent='Avversario uscito';$('er').disabled=true}else{peer=null;G=null;$('app').style.visibility='hidden';ov('wt');if(pubRoom)lobOpen()}});net.onJoin(pid=>{if(pid===peer&&dcT){clearTimeout(dcT);dcT=0;bcast();upd()}});
+pubRoom=pub;$('wc').textContent=code;$('wl').style.display=pub?'none':'';$('wi').textContent=pub?'Partita pubblica: compare nella lista':'Condividi il codice con il tuo avversario';$('wk').textContent='🔗 Copia link';ov('wt');if(pub){lobOpen();gm()}};
+// guest
+const joinGame=c=>{leave();code=c;net=mkT('g-'+c);if(!net){toMenu('Rete non disponibile');return}host=0;mode='net';ov('');say('Connessione…');$('app').style.visibility='hidden';ov('wt');$('wc').textContent=c;$('wl').style.display='none';$('wi').textContent='Connessione alla partita…';
+let got=0;const hi=pid=>net&&net.send('hi',{v:VER},pid);
+net.on('wl',(d,pid)=>{if(!d)return;if(d.bad){toMenu('Versione diversa del gioco');return}if(d.full){toMenu('Partita piena');return}if(d.s){peer=pid;if(!got){got=1;clearTimeout(dcT);dcT=0}onSy(d.s)}});
+net.on('sy',(d,pid)=>{if(pid===peer&&d)onSy(d)});net.on('dr',(d,pid)=>{if(pid===peer)onDr(d&&d.k)});net.on('rm',(d,pid)=>{if(pid===peer){rmOp=1;chkRm()}});net.on('by',(d,pid)=>{if(pid===peer)oppGone('abbandono')});
+net.onJoin(pid=>{hi(pid);if(pid===peer&&dcT){clearTimeout(dcT);dcT=0;upd()}});net.onLeave(pid=>{if(pid===peer&&G&&!G.r)disc()});
+const tr=()=>{if(!net||got)return;hi();setTimeout(tr,1500)};tr();setTimeout(()=>{if(!got&&mode=='net'&&!host)toMenu('Nessuna partita trovata con questo codice')},25000)};
+const onSy=s=>{if(pend&&G&&s.id===G.id&&s.n>pend.n)pend=null;if(!G||s.id!==G.id){G=fromS(s);me=s.gc;opName='Avversario';A=null;rmMe=rmOp=0;ov('');$('app').style.visibility='visible';fit();refresh();say('Sei '+(me>0?'Bianco':'Nero'),2500);return}
+if(s.n>G.n){const before=G.b.slice(),one=s.n==G.n+1;G=fromS(s);if(s.lm&&one)startAnim(before,{p:s.lm,c:s.cp});after();return}
+if(s.n<G.n){if(pend&&Date.now()-pend.ts>2500){G=fromS(s);pend=null;after()}return}
+if(s.n==G.n){if(b2s(G.b)!==s.b){G=fromS(s);after()}else if(s.r&&!G.r){G.r=s.r;G.why=s.why;after()}}};
+const disc=()=>{if(dcT)return;upd();dcT=setTimeout(()=>{dcT=0;oppGone('disconnessione')},20000);upd()};
+const oppGone=w=>{if(!G||G.r)return;clearTimeout(dcT);dcT=0;G.r=me>0?1:2;G.why=w;if(host)bcast();after()};
+// patta e rivincita
+const onDr=k=>{if(!G||G.r)return;if(k==1){ov('dq');sfx('ping')}else if(k==2){endDraw('accordo')}else if(k==3){say('Patta rifiutata',2200);ov('')}};
+const endDraw=w=>{G.r=3;G.why=w;if(net&&host)bcast();after()};
+const offerDraw=()=>{ov('');if(!G||G.r)return;if(mode=='ai'){setTimeout(()=>{if(!G||G.r)return;const e=ev(G.b)*(-me);if(e<=40){endDraw('accordo')}else{say('Il computer rifiuta la patta',2500)}},700);say('Patta proposta…')}else{net&&net.send('dr',{k:1});say('Patta proposta…',2500)}};
+const ansDraw=y=>{ov('');if(y){if(host){net.send('dr',{k:2},peer);endDraw('accordo')}else net.send('dr',{k:2})}else net.send('dr',{k:3},host?peer:undefined)};
+const chkRm=()=>{if(host&&rmMe&&rmOp){rmMe=rmOp=0;hostCol=-hostCol;me=hostCol;gid++;G=newG(gid);A=null;bcast();ov('');fit();refresh();say('Nuova partita: sei '+(me>0?'Bianco':'Nero'),2500)}};
+const rematch=()=>{if(mode=='ai'){me=-me;gid++;G=newG(gid);A=null;aiN++;ov('');refresh();say('Sei '+(me>0?'Bianco':'Nero'),2500);if(G.t!=me)after();return}rmMe=1;net&&net.send('rm',{});$('er').textContent='In attesa dell\'avversario…';$('er').disabled=true;if(host)chkRm()};
+const endShow=()=>{if(!G||!G.r)return;const w=G.r==3?0:G.r==(me>0?1:2)?1:-1;sfx(w>0?'win':w<0?'lose':'draw');
+$('et').textContent=w>0?'Hai vinto!':w<0?'Hai perso':'Patta';
+const W={blocco:w>0?'L\'avversario non ha piu mosse':w<0?'Non hai piu mosse':'',ripetizione:'Stessa posizione per tre volte',quaranta:'40 mosse senza prese ne mosse di pedina',accordo:'Patta concordata',abbandono:w>0?'L\'avversario ha abbandonato':'Hai abbandonato',disconnessione:'L\'avversario si e disconnesso'};
+$('es').textContent=W[G.why]||'';$('er').textContent='Rivincita';$('er').disabled=false;ov('en')};
+// lobby pubblica
+let lob=null;
+const gm=to=>{if(lob&&net&&host&&mode=='net'&&$('wt').style.display=='flex')lob.tr.send('gm',{r:code,nm:myNm(),v:VER},to)};
+const lobOpen=()=>{if(lob)return lob;const tr=mkT('lobby');if(!tr)return null;lob={tr,games:{}};tr.on('gm',(d,pid)=>{if(d&&d.r)lob.games[pid]={...d,pid,seen:Date.now()}});tr.onLeave(pid=>{delete lob.games[pid]});tr.onJoin(pid=>gm(pid));return lob};
+const lobClose=()=>{if(lob){try{lob.tr.leave()}catch(e){}lob=null}};
+let lobT=0,lsig='';
+const drawLob=()=>{if($('lb').style.display!='flex')return;const L=lob?Object.values(lob.games).filter(g=>Date.now()-g.seen<9000&&g.v===VER):[],np=lob?lob.tr.peers().length:0,el=(Date.now()-lobT)/1000|0;
+$('ls').textContent=lob?(np?'Giocatori online: '+(np+1):'Connessione alla lobby… '+el+'s'):'Rete non disponibile';const sig=JSON.stringify(L.map(g=>g.pid))+(L.length?'':el>10?'x':'e');if(sig==lsig)return;lsig=sig;const box=$('rows');box.innerHTML='';
+if(!L.length){const d=document.createElement('div');d.className='hint';d.innerHTML=el>10?'Lobby vuota o rete bloccata?<br>Prova con il <b>codice</b>.':'Nessuna partita in attesa.<br>Creane una <b>pubblica</b>!';box.append(d);return}
+for(const g of L){const b=document.createElement('button');b.textContent='♟ '+g.nm+' · in attesa';b.onclick=()=>{lobClose();joinGame(g.r)};box.append(b)}};
+setInterval(drawLob,700);setInterval(()=>gm(),2500);setInterval(()=>{if(net&&host&&G&&!G.r&&mode=='net')bcast();if(net&&!host&&pend&&G&&G.n==pend.n&&mode=='net'&&!G.r)net.send('mv',pend)},3000);
+// ===== DISEGNO =====
+const cv=$('cv'),x=cv.getContext('2d');let S=300,CS=37,DPR=1;
+const fit=()=>{const w=innerWidth,h=innerHeight;S=Math.max(200,Math.min(w-16,h-190,620))|0;DPR=Math.min(devicePixelRatio||1,2);cv.style.width=cv.style.height=S+'px';cv.width=cv.height=S*DPR;CS=S/8;$('top').style.width=$('bot').style.width=S+'px';dirty=1};
+const pos=i=>{let r=i>>3,c=i&7;if(me<0){r=7-r;c=7-c}return[c*CS+CS/2,r*CS+CS/2]};
+const sqAt=(px,py)=>{let c=px/CS|0,r=py/CS|0;if(me<0){r=7-r;c=7-c}return r*8+c};
+const piece=(px,py,p,sc,al)=>{const T=TH[SV.th],W=p>0,r=CS*.37*sc,fl=W?T.w:T.b,rim=W?T.wr:T.br;x.save();x.globalAlpha=al;
+x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(px,py+r*.22,r,r*.95,0,0,7);x.fill();
+x.fillStyle=fl;x.beginPath();x.arc(px,py,r,0,7);x.fill();
+const g=x.createRadialGradient(px-r*.4,py-r*.45,r*.05,px,py,r*1.1);g.addColorStop(0,'rgba(255,255,255,.38)');g.addColorStop(.6,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.18)');x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,7);x.fill();
+x.lineWidth=r*.1;x.strokeStyle=rim;x.beginPath();x.arc(px,py,r*.95,0,7);x.stroke();x.globalAlpha=al*.45;x.beginPath();x.arc(px,py,r*.6,0,7);x.stroke();x.globalAlpha=al;
+if(p==2||p==-2){const u=r*.5;x.fillStyle=T.ac;x.beginPath();[[-1,.55],[-1,-.45],[-.5,.05],[0,-.75],[.5,.05],[1,-.45],[1,.55]].forEach(([a,b],i)=>i?x.lineTo(px+a*u,py+b*u):x.moveTo(px+a*u,py+b*u));x.closePath();x.fill()}x.restore()};
+const rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h)};
+const draw=()=>{const T=TH[SV.th],now=performance.now();x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,S,S);x.save();rr(0,0,S,S,S*.04);x.clip();
+for(let r=0;r<8;r++)for(let c=0;c<8;c++){x.fillStyle=(r+c)&1?T.d:T.l;x.fillRect(c*CS,r*CS,CS+.5,CS+.5)}
+x.font='600 '+(CS*.2|0)+'px system-ui,sans-serif';x.globalAlpha=.4;x.fillStyle=T.mu;x.textBaseline='top';x.textAlign='left';
+for(let k=0;k<8;k++){const f=me>0?k:7-k,rk=me>0?8-k:k+1;x.fillText(rk,2,k*CS+2);x.textBaseline='bottom';x.textAlign='right';x.fillText('abcdefgh'[f],(k+1)*CS-3,S-2);x.textBaseline='top';x.textAlign='left'}x.globalAlpha=1;
+if(!G){x.restore();return}
+const bd=A?A.b:G.b;
+if(G.lm&&!A){x.fillStyle=T.ac;x.globalAlpha=.25;for(const i of[G.lm[0],G.lm[G.lm.length-1]]){const[a,b]=pos(i);x.fillRect(a-CS/2,b-CS/2,CS,CS)}x.globalAlpha=1}
+const forced=mine()&&LM[0]&&LM[0].c.length;
+if(mine()&&!A){const ps=new Set(LM.map(m=>m.p[0]));for(const i of ps){if(sel==i)continue;const[a,b]=pos(i);x.strokeStyle=T.ac;x.globalAlpha=forced?.9:.35;x.lineWidth=forced?2.5:1.5;x.beginPath();x.arc(a,b,CS*.43,0,7);x.stroke();x.globalAlpha=1}}
+if(sel!=null){const pu=.5+.5*Math.sin(now/220);for(const i of pth){const[a,b]=pos(i);x.fillStyle=T.ac;x.globalAlpha=.3;x.fillRect(a-CS/2,b-CS/2,CS,CS);x.globalAlpha=1}
+const nx=new Set(LM.filter(m=>m.p[0]==sel&&same(m.p.slice(0,pth.length),pth)&&m.p.length>pth.length).map(m=>m.p[pth.length]));for(const i of nx){const[a,b]=pos(i);x.fillStyle=T.ac;x.globalAlpha=.55+.35*pu;x.beginPath();x.arc(a,b,CS*(.13+.03*pu),0,7);x.fill();x.globalAlpha=1}}
+let mvg=-1,mpx=0,mpy=0,mp=0;
+if(A){const t=(now-A.t0)/A.hop,n=A.p.length-1,k=Math.min(n-1,Math.max(0,t|0)),f=Math.min(1,t-k),e=f<.5?2*f*f:1-2*(1-f)*(1-f),[a1,b1]=pos(A.p[k]),[a2,b2]=pos(A.p[k+1]);mvg=A.p[0];mp=A.b[mvg];mpx=a1+(a2-a1)*e;mpy=b1+(b2-b1)*e-Math.sin(f*Math.PI)*CS*.12;
+A.c.forEach((cs,j)=>{const q=t-j;if(q>=.5&&!A.done[j]){A.done[j]=1;sfx('cap')}});
+if(t>=n&&!A.fin){A.fin=1;const p=G.b[A.p[n]];if(p!=A.b[A.p[0]])sfx('king');setTimeout(()=>{A=null;dirty=1;upd()},0)}}
+for(let i=0;i<64;i++){const p=bd[i];if(!p||i==mvg)continue;let al=1,sc=1;if(A){const j=A.c.indexOf(i);if(j>=0){const q=(performance.now()-A.t0)/A.hop-j;if(q>=.5){continue}else if(q>.2){al=1-(q-.2)/.3;sc=1-(q-.2)/.6}}}const[a,b]=pos(i);piece(a,b,p,sc,al)}
+if(mvg>=0)piece(mpx,mpy,mp,1.1,1);
+if(sel!=null&&!A){const[sa,sb]=pos(sel);x.strokeStyle=T.ac;x.lineWidth=3;x.globalAlpha=.7+.3*Math.sin(now/220);x.beginPath();x.arc(sa,sb,CS*.45,0,7);x.stroke();x.globalAlpha=1}
+x.restore()};
+const loop=()=>{if(dirty||A||sel!=null){dirty=0;draw()}requestAnimationFrame(loop)};
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;if(px<0||py<0||px>=S||py>=S)return;tap(sqAt(px*S/r.width,py*S/r.height))});
+addEventListener('resize',fit);
+// ===== MENU =====
+const goto=id=>{ov(id);if(id=='lb'){if(!lobOpen()){say('Rete non disponibile');ov('on');return}lobT=Date.now();lsig='';drawLob()}};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go=='lb')goto('lb');else{if(b.dataset.go=='on'||b.dataset.go=='mn')lobClose();ov(b.dataset.go)}});
+$('bo').onclick=()=>ov('on');$('ba').onclick=()=>ov('ai');$('bs').onclick=()=>{openPM(0)};
+$('l0').onclick=()=>startAI(0);$('l1').onclick=()=>startAI(1);$('l2').onclick=()=>startAI(2);
+$('bc').onclick=()=>hostGame(1);$('bp').onclick=()=>hostGame(0);$('lr').onclick=()=>{lobClose();lobOpen();lobT=Date.now();lsig='';drawLob()};
+$('ci').oninput=()=>{$('ci').value=$('ci').value.toUpperCase().replace(/[^A-Z]/g,'')};$('cg').onclick=()=>{const c=$('ci').value;if(c.length==4)joinGame(c);else $('ce').textContent='Il codice ha 4 lettere'};
+$('wx').onclick=()=>toMenu();$('wk').onclick=()=>{const u=location.href.split('#')[0]+'#'+code;try{navigator.clipboard.writeText(u).then(()=>{$('wk').textContent='✔ Copiato'}).catch(()=>{$('wk').textContent=u})}catch(e){$('wk').textContent=u}};
+$('mb').onclick=()=>openPM(1);let exA=0;
+const openPM=g=>{$('pm').dataset.g=g;exA=0;$('pex').textContent='⏏ Esci al menu';$('pmu').value=SV.m*100;$('psf').value=SV.s*100;$('pmt').textContent=SV.mu?'🔇 Audio disattivato':'🔊 Audio attivo';$('pth').textContent='🎨 Tema: '+TH[SV.th].n;ov('pm')};
+$('pmu').oninput=()=>{SV.m=$('pmu').value/100;vol();svs()};$('psf').oninput=()=>{SV.s=$('psf').value/100;vol();svs();sfx('move')};$('pmt').onclick=()=>{SV.mu=SV.mu?0:1;vol();svs();$('pmt').textContent=SV.mu?'🔇 Audio disattivato':'🔊 Audio attivo'};
+$('pth').onclick=()=>setTheme(SV.th+1);$('pcl').onclick=()=>{ov(+$('pm').dataset.g?'':'mn')};$('pdr').onclick=offerDraw;
+$('pex').onclick=()=>{const live=$('pm').dataset.g=='1'&&G&&!G.r&&G.n>0;if(live&&!exA){exA=1;$('pex').textContent='⚠ Sicuro? Perderai la partita';return}if(net&&G&&!G.r&&G.n>0)net.send('by',{},host?peer:undefined);toMenu()};
+$('dy').onclick=()=>ansDraw(1);$('dn').onclick=()=>ansDraw(0);$('er').onclick=rematch;$('em').onclick=()=>toMenu();
+setTheme(SV.th);fit();loop();
+const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h)){history.replaceState(null,'',location.pathname+location.search);joinGame(h)}else ov('mn');
+
+</script></body></html>
